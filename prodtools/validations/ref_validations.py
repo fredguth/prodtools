@@ -1,4 +1,5 @@
 # coding=utf-8
+import html
 import re
 
 from prodtools import _
@@ -69,15 +70,28 @@ def validate_ref_data_quantity(label, values, qtd_min=0, qtd_max=1, error_level=
         return (label, error_level, msg)
 
 
+def comparable_text(content):
+    """
+    Retorna o texto de content sem tags, sem entidades e sem espacos repetidos
+
+    As entidades precisam ser resolvidas nos dois lados da comparacao:
+    `node_xml_content` devolve `node.text` ja com as entidades resolvidas
+    (`&`), mas serializa os filhos, que voltam escapados (`&amp;`). Sem isso,
+    o texto de um `ext-link` cuja URL tem query string (`?a=1&b=2`) nunca e
+    encontrado no mixed-citation que o contem.
+    """
+    return html.unescape(xml_utils.remove_tags(content)).replace('  ', ' ')
+
+
 def element_in_mixed_citation(element_name, element_content, mixed_citation):
     r = []
     if element_content is not None:
-        _mixed = xml_utils.remove_tags(mixed_citation).replace('  ', ' ')
+        _mixed = comparable_text(mixed_citation)
         if not isinstance(element_content, list):
             element_content = [element_content]
 
         for item in element_content:
-            _element_content = xml_utils.remove_tags(item).replace('  ', ' ')
+            _element_content = comparable_text(item)
 
             if _element_content not in _mixed:
                 diff1, s1 = utils.diff(_element_content, _mixed)
